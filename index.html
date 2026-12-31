@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>PE Equity Check</title>
+<style>
+:root{color-scheme:light;--bg:#eef5f0;--card:#fff;--ink:#14281f;--mute:#506359;--line:#c5d6cb;--go:#17694a;--gap:#a3450a;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#0f1a15;--card:#18261f;--ink:#e8f2ec;--mute:#a4b8ad;--line:#30463a;--go:#62c79c;--gap:#f0a066}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#0f1a15;--card:#18261f;--ink:#e8f2ec;--mute:#a4b8ad;--line:#30463a;--go:#62c79c;--gap:#f0a066}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+main{max-width:720px;margin:auto;padding:20px 16px}
+h1{margin:0;font-size:1.8rem}h2{margin:0;font-size:1.1rem}
+p{margin:6px 0;color:var(--mute)}
+section{background:var(--card);border:1px solid var(--line);border-left:6px solid var(--go);border-radius:8px;padding:14px;margin-top:14px}
+section.gap{border-left-color:var(--gap)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+input,select,textarea,button{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:6px;padding:8px}
+input{width:5em}textarea{width:100%;box-sizing:border-box}
+button{cursor:pointer}button[aria-pressed=true]{border:2px solid var(--go);font-weight:700}
+.status{font-weight:700;color:var(--go)}.gap .status{color:var(--gap)}
+</style></head><body><main>
+<h1>PE Equity Check</h1>
+<p><strong>Simulated data only.</strong> These are not findings from a real school. Prompts are suggestions for a teacher to review, not guaranteed fixes.</p>
+<div class="row"><label>Classes <select id="band"><option value="0">1–3</option><option value="1">4–7</option><option value="2">8–10</option></select></label><button id="reset">Reset examples</button></div>
+<p id="sum" aria-live="polite"></p>
+<div id="list"></div>
+</main>
+<script>
+const M=[
+{n:"Playground access",u:"days a week",t:1,a:"Rotate playground days so each group gets a fair share."},
+{n:"Equipment sharing",u:"turns per student per lesson",t:2,a:"Use smaller teams and share equipment by timed turns."},
+{n:"Activity time",u:"active minutes per period",t:5,min:25,a:"Protect activity time: set up equipment early and keep instructions short."},
+{n:"Captain turns",u:"students who led this term",t:3,a:"Rotate captain turns using a class list so everyone gets a chance."}];
+const D=[[[3,2],[6,3],[28,20],[8,7]],[[4,2],[7,6],[30,29],[10,4]],[[2,2],[8,4],[32,24],[9,5]]];
+let S;const fresh=()=>D.map(b=>b.map((v,i)=>({v:[...v],text:M[i].a,d:""})));
+try{S=JSON.parse(localStorage.getItem("peq"))}catch(e){}
+S=S||fresh();
+const save=()=>{try{localStorage.setItem("peq",JSON.stringify(S))}catch(e){}};
+const $=id=>document.getElementById(id);
+function draw(){
+$("list").innerHTML="";
+S[$("band").value].forEach((s,i)=>{
+const m=M[i],el=document.createElement("section");
+el.innerHTML=`<h2>${m.n}</h2><p>Measured in ${m.u}</p><div class="row"><label>Group A <input type="number" min="0"></label><label>Group B <input type="number" min="0"></label></div><p class="status"></p><div class="act"><p class="why"></p><label>Teacher-review action (editable)<textarea rows="2" maxlength="160"></textarea></label><div class="row"><button>Try it</button><button>Not suitable</button></div></div>`;
+const inp=el.querySelectorAll("input"),box=el.querySelector("textarea"),btn=el.querySelectorAll("button");
+const check=()=>{
+const [a,b]=s.v,ok=[a,b].every(x=>x!==""&&x>=0),diff=Math.abs(a-b),low=ok&&m.min&&Math.min(a,b)<m.min,gap=ok&&(diff>=m.t||low);
+el.classList.toggle("gap",!!gap);
+el.querySelector(".status").textContent=!ok?"Enter a number of 0 or more for both groups.":gap?"Access gap to review":"No gap flagged by this rule";
+el.querySelector(".act").hidden=!gap;
+const why=[];
+if(diff>=m.t)why.push(`the groups differ by ${diff} (rule: ${m.t} or more)`);
+if(low)why.push(`a group has under ${m.min} active minutes`);
+el.querySelector(".why").textContent="Why this appears: "+why.join(", and ")+".";
+btn.forEach(x=>x.setAttribute("aria-pressed",s.d===x.textContent));
+const all=[...document.querySelectorAll("section.gap")];
+$("sum").textContent=`${all.length} of ${document.querySelectorAll("section").length} measures show a gap.`;
+};
+inp.forEach((x,j)=>{x.value=s.v[j];x.oninput=()=>{s.v[j]=x.value===""?"":Number(x.value);s.d="";check();save()}});
+box.value=s.text;box.oninput=()=>{s.text=box.value;s.d="";check();save()};
+btn.forEach(x=>x.onclick=()=>{s.d=x.textContent;check();save()});
+$("list").append(el);check();
+});
+}
+$("band").onchange=draw;
+$("reset").onclick=()=>{S=fresh();save();draw()};
+draw();
+</script></body></html>
